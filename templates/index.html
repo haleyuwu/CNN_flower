@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🌸 Flower Classifier</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Decorative petals -->
+  <div class="petals p1"></div>
+  <div class="petals p2"></div>
+  <div class="petals p3"></div>
+
+  <main class="container">
+    <header class="hero">
+      <h1>🌸 Flower Classifier</h1>
+      <p>Nhận dạng 5 loài hoa: daisy · dandelion · rose · sunflower · tulip</p>
+    </header>
+
+    {% if error %}
+      <div class="alert">{{ error }}</div>
+    {% endif %}
+
+    <section class="card">
+      <div class="grid">
+        <div class="left">
+          <form id="upload-form" action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data">
+            <div id="drop" class="dropzone">
+              <input id="file" name="file" type="file" accept="image/*" hidden>
+              <div class="drop-inner">
+                <div class="flower-emoji">🌼</div>
+                <h3>Kéo thả ảnh tại đây</h3>
+                <p>hoặc</p>
+                <button type="button" class="btn" onclick="document.getElementById('file').click()">Chọn ảnh</button>
+                <p class="hint">Hỗ trợ: JPG, PNG, WebP</p>
+              </div>
+              <img id="preview" alt="preview" class="preview" style="display:none;">
+            </div>
+            <button id="submit-btn" class="btn primary" type="submit" disabled>🔮 Dự đoán</button>
+          </form>
+        </div>
+
+        <div class="right">
+          {% if result %}
+            <div class="result">
+              <div class="result-title">Kết quả</div>
+              <div class="pred-main">
+                <span class="pred-label">🌷 {{ result.label }}</span>
+                <span class="pred-score">{{ result.percent }}%</span>
+              </div>
+
+              <div class="bars">
+                {% for item in result.top3 %}
+                  <div class="bar">
+                    <div class="bar-head">
+                      <span>{{ item.label }}</span>
+                      <span>{{ item.percent }}%</span>
+                    </div>
+                    <div class="bar-rail">
+                      <div class="bar-fill" style="width: {{ item.percent|int }}%;"></div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          {% else %}
+            <div class="result placeholder">
+              <div class="result-title">Kết quả sẽ hiện ở đây</div>
+              <p>Tải ảnh ở khung bên trái rồi bấm <b>Dự đoán</b>.</p>
+              <ul class="tips">
+                <li>Dùng ảnh rõ nét, hoa chiếm phần lớn khung hình.</li>
+                <li>Ánh sáng tốt sẽ cho kết quả chính xác hơn.</li>
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if preview_uri %}
+      <section class="preview-wrap">
+        <h3>Ảnh bạn đã tải lên</h3>
+        <img src="{{ preview_uri }}" alt="uploaded" class="preview-large">
+      </section>
+    {% endif %}
+
+    <footer class="foot">
+      <span>Made with 💖 &nbsp;·&nbsp; TensorFlow + Flask</span>
+    </footer>
+  </main>
+
+  <script>
+  // Drag & Drop + preview
+  const drop = document.getElementById('drop');
+  const fileInput = document.getElementById('file');
+  const previewImg = document.getElementById('preview');
+  const submitBtn = document.getElementById('submit-btn');
+
+  function setPreview(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src = e.target.result;
+      previewImg.style.display = 'block';
+      drop.classList.add('has-preview');
+      submitBtn.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) setPreview(file);
+  });
+
+  ['dragenter','dragover'].forEach(evt => {
+    drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      drop.classList.add('dragging');
+    }, false);
+  });
+
+  ['dragleave','drop'].forEach(evt => {
+    drop.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      drop.classList.remove('dragging');
+    }, false);
+  });
+
+  drop.addEventListener('drop', (e) => {
+    const files = e.dataTransfer.files;
+    if (files && files.length) {
+      fileInput.files = files;
+      setPreview(files[0]);
+    }
+  });
+  </script>
+</body>
+</html>
